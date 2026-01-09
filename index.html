@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timeline - UD7 Lock-Out/Tag-Out</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            width: 800px;
+            height: 550px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 {
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+
+        .header-left p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .btn-back {
+            background: rgba(165, 110, 238, 0.247);
+            color: white;
+            border: 2px solid white;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .btn-back:hover {
+            background: white;
+            color: #1e3a8a;
+        }
+
+        .progress-section {
+            padding: 12px 30px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .instructions {
+            font-size: 13px;
+            color: #64748b;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .game-layout {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex: 1;
+        }
+
+        .cards-section {
+            flex: 0 0 320px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .timeline-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cards-title, .timeline-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1e3a8a;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .cards-pool {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+        }
+
+        .step-card {
+            background: white;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 10px 12px;
+            cursor: grab;
+            transition: all 0.3s;
+            font-size: 13px;
+            font-weight: 500;
+            color: #1e293b;
+            user-select: none;
+            line-height: 1.4;
+        }
+
+        .step-card:hover {
+            border-color: #3b82f6;
+            transform: translateX(3px);
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+        }
+
+        .step-card.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+
+        .step-card.placed {
+            cursor: pointer;
+        }
+
+        .timeline-zone {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px;
+            flex: 1;
+        }
+
+        .timeline-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .timeline-slot {
+    background: white;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 10px 10px 45px;
+    height: 50px;  /* ← AGGIUNGI QUESTA RIGA - altezza fissa */
+    min-height: 50px;  /* ← MODIFICA: era 45px */
+    display: flex;
+    align-items: center;
+    position: relative;
+    transition: all 0.3s;
+    overflow: hidden;  /* ← AGGIUNGI QUESTA RIGA - nasconde testo che esce */
+}
+
+        .timeline-slot::before {
+            content: attr(data-step);
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .timeline-slot.filled {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .timeline-slot.filled::before {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .timeline-slot .step-card {
+    margin: 0;
+    padding: 6px;  /* ← MODIFICA: era 8px */
+    border: none;
+    background: transparent;
+    font-size: 11px;  /* ← AGGIUNGI QUESTA RIGA - testo più piccolo */
+    line-height: 1.3;  /* ← AGGIUNGI QUESTA RIGA - interlinea ridotta */
+}
+
+        .buttons-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-reset, .btn-check {
+           background: rgba(165, 110, 238, 0.247);
+            color: white;
+            border: 2px solid white;
+            padding: 8px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .btn-reset {
+            background: #64748b;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #475569;
+        }
+
+        .btn-check {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-check:hover:not(:disabled) {
+            background: #2563eb;
+        }
+
+        .btn-check:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .feedback {
+            padding: 12px;
+            border-radius: 10px;
+            margin-top: 12px;
+            display: none;
+            animation: slideDown 0.4s ease;
+            font-size: 13px;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; max-height: 0; }
+            to { opacity: 1; max-height: 80px; }
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .feedback.correct {
+            background: #d1fae5;
+            border-left: 4px solid #10b981;
+            color: #065f46;
+        }
+
+        .feedback.incorrect {
+            background: #fee2e2;
+            border-left: 4px solid #ef4444;
+            color: #991b1b;
+        }
+
+        .results {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .results.show {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .results h2 {
+            font-size: 28px;
+            color: #1e3a8a;
+            margin-bottom: 20px;
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6 0%, #1e3a8a 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
+        }
+
+        .score-text {
+            font-size: 36px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .results-message {
+            font-size: 16px;
+            color: #64748b;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .results-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn-restart, .btn-back-course {
+            padding: 6px 6px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-restart {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-restart:hover {
+            background: #2563eb;
+        }
+
+        .btn-back-course {
+            background: #64748b;
+            color: white;
+        }
+
+        .btn-back-course:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <div class="header-left">
+                <h1>🔒 Sequenza Lock-Out/Tag-Out</h1>
+                <p>UD7 - Manutenzione impianti e gestione fornitori</p>
+            </div>
+            <button class="btn-back" onclick="window.close()">← Torna al Corso</button>
+            <button class="btn-reset" onclick="resetGame()">🔄 Ricomincia</button>
+            <button class="btn-check" id="btnCheck" onclick="checkSequence()" disabled>✓ Verifica Sequenza</button>
+        </div>
+
+        <div class="progress-section">
+            <div class="instructions">
+                💡 Trascina le fasi dalla colonna di sinistra alla timeline nella sequenza corretta
+            </div>
+        </div>
+
+        <div class="content" id="content">
+            <div class="game-layout">
+                <div class="cards-section">
+                    <div class="cards-title">🎯 FASI DA ORDINARE</div>
+                    <div class="cards-pool" id="cardsPool"></div>
+                </div>
+
+                <div class="timeline-section">
+                    <div class="timeline-zone">
+                        <div class="timeline-title">📋 SEQUENZA CORRETTA LOCK-OUT/TAG-OUT</div>
+                        <div class="timeline-container" id="timeline">
+                            <div class="timeline-slot" data-step="1" data-slot="0"></div>
+                            <div class="timeline-slot" data-step="2" data-slot="1"></div>
+                            <div class="timeline-slot" data-step="3" data-slot="2"></div>
+                            <div class="timeline-slot" data-step="4" data-slot="3"></div>
+                            <div class="timeline-slot" data-step="5" data-slot="4"></div>
+                            <div class="timeline-slot" data-step="6" data-slot="5"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            
+
+            <div class="feedback" id="feedback"></div>
+        </div>
+
+        <div class="content results" id="results">
+            <h2>🎉 Procedura Completata!</h2>
+            <div class="score-circle">
+                <div class="score-text" id="finalScore">✓</div>
+            </div>
+            <div class="results-message" id="resultsMessage"></div>
+           
+        </div>
+    </div>
+
+    <script>
+        const correctSequence = [
+            "Notifica intervento e autorizzazione (Permesso di Lavoro)",
+            "Spegnimento apparecchiatura secondo procedura",
+            "Isolamento energia (elettrica, pneumatica, idraulica, termica)",
+            "Apposizione lucchetto personale e cartellino Tag-Out",
+            "Verifica assenza energia e dissipazione residua",
+            "Lavoro in sicurezza con supervisione"
+        ];
+
+        let steps = [...correctSequence];
+        let placedSteps = Array(6).fill(null);
+        let draggedCard = null;
+        let draggedFrom = null;
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function initGame() {
+            const shuffled = shuffleArray(steps);
+            const pool = document.getElementById('cardsPool');
+            pool.innerHTML = '';
+
+            shuffled.forEach((step, index) => {
+                const card = document.createElement('div');
+                card.className = 'step-card';
+                card.draggable = true;
+                card.textContent = step;
+                card.dataset.step = step;
+                card.dataset.poolIndex = index;
+
+                card.addEventListener('dragstart', handleDragStart);
+                card.addEventListener('dragend', handleDragEnd);
+                card.addEventListener('click', handleCardClick);
+
+                pool.appendChild(card);
+            });
+
+            // Setup drop zones
+            document.querySelectorAll('.timeline-slot').forEach(slot => {
+                slot.addEventListener('dragover', handleDragOver);
+                slot.addEventListener('drop', handleDrop);
+                slot.addEventListener('click', handleSlotClick);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedCard = e.target;
+            draggedFrom = draggedCard.dataset.poolIndex !== undefined ? 'pool' : parseInt(draggedCard.dataset.slotIndex);
+            e.target.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const slot = e.currentTarget;
+            const slotIndex = parseInt(slot.dataset.slot);
+
+            if (draggedCard) {
+                // Remove from previous position
+                if (draggedFrom === 'pool') {
+                    draggedCard.remove();
+                } else {
+                    const oldSlot = document.querySelector(`[data-slot="${draggedFrom}"]`);
+                    oldSlot.classList.remove('filled');
+                    const oldCard = oldSlot.querySelector('.step-card');
+                    if (oldCard) oldCard.remove();
+                    placedSteps[draggedFrom] = null;
+                }
+
+                // Add to new slot
+                if (placedSteps[slotIndex]) {
+                    // Return existing card to pool
+                    const existingCard = slot.querySelector('.step-card');
+                    if (existingCard) {
+                        const newCard = document.createElement('div');
+                        newCard.className = 'step-card';
+                        newCard.draggable = true;
+                        newCard.textContent = existingCard.textContent;
+                        newCard.dataset.step = existingCard.dataset.step;
+                        newCard.dataset.poolIndex = Date.now();
+                        newCard.addEventListener('dragstart', handleDragStart);
+                        newCard.addEventListener('dragend', handleDragEnd);
+                        newCard.addEventListener('click', handleCardClick);
+                        document.getElementById('cardsPool').appendChild(newCard);
+                        existingCard.remove();
+                    }
+                }
+
+                const newCard = draggedCard.cloneNode(true);
+                newCard.classList.remove('dragging');
+                newCard.classList.add('placed');
+                newCard.dataset.slotIndex = slotIndex;
+                delete newCard.dataset.poolIndex;
+                newCard.draggable = true;
+                newCard.addEventListener('dragstart', handleDragStart);
+                newCard.addEventListener('dragend', handleDragEnd);
+                newCard.addEventListener('click', handleCardClick);
+
+                slot.appendChild(newCard);
+                slot.classList.add('filled');
+                
+                if (draggedFrom === 'pool') {
+                    draggedCard.remove();
+                }
+                
+                placedSteps[slotIndex] = newCard.dataset.step;
+
+                checkIfComplete();
+            }
+        }
+
+        let selectedCard = null;
+
+        function handleCardClick(e) {
+            const card = e.currentTarget;
+            
+            if (selectedCard === card) {
+                // Deselect
+                card.style.border = '2px solid #cbd5e1';
+                selectedCard = null;
+            } else {
+                // Deselect previous
+                if (selectedCard) {
+                    selectedCard.style.border = '2px solid #cbd5e1';
+                }
+                // Select new
+                card.style.border = '3px solid #3b82f6';
+                selectedCard = card;
+            }
+        }
+
+       function handleSlotClick(e) {
+    const slot = e.currentTarget;
+    const slotIndex = parseInt(slot.dataset.slot);
+    
+    // Se clicco su uno slot pieno SENZA carta selezionata = rimuovo la carta
+    if (!selectedCard && placedSteps[slotIndex]) {
+        const cardInSlot = slot.querySelector('.step-card');
+        if (cardInSlot) {
+            // Riporta la carta nel pool
+            const newCard = document.createElement('div');
+            newCard.className = 'step-card';
+            newCard.draggable = true;
+            newCard.textContent = cardInSlot.textContent;
+            newCard.dataset.step = cardInSlot.dataset.step;
+            newCard.dataset.poolIndex = Date.now();
+            newCard.addEventListener('dragstart', handleDragStart);
+            newCard.addEventListener('dragend', handleDragEnd);
+            newCard.addEventListener('click', handleCardClick);
+            
+            document.getElementById('cardsPool').appendChild(newCard);
+            
+            // Pulisci lo slot
+            cardInSlot.remove();
+            slot.classList.remove('filled');
+            placedSteps[slotIndex] = null;
+            
+            checkIfComplete();
+            return;
+        }
+    }
+    
+    // Se ho una carta selezionata = provo a metterla nello slot
+    if (e.target.classList.contains('step-card')) return;
+
+    if (selectedCard) {
+        const wasFromPool = selectedCard.dataset.poolIndex !== undefined;
+        const wasFromSlot = selectedCard.dataset.slotIndex !== undefined;
+
+        if (wasFromSlot) {
+            const oldSlotIndex = parseInt(selectedCard.dataset.slotIndex);
+            const oldSlot = document.querySelector(`[data-slot="${oldSlotIndex}"]`);
+            oldSlot.classList.remove('filled');
+            const oldCard = oldSlot.querySelector('.step-card');
+            if (oldCard) oldCard.remove();
+            placedSteps[oldSlotIndex] = null;
+        }
+
+        if (placedSteps[slotIndex]) {
+            const existingCard = slot.querySelector('.step-card');
+            if (existingCard) {
+                const newCard = document.createElement('div');
+                newCard.className = 'step-card';
+                newCard.draggable = true;
+                newCard.textContent = existingCard.textContent;
+                newCard.dataset.step = existingCard.dataset.step;
+                newCard.dataset.poolIndex = Date.now();
+                newCard.addEventListener('dragstart', handleDragStart);
+                newCard.addEventListener('dragend', handleDragEnd);
+                newCard.addEventListener('click', handleCardClick);
+                document.getElementById('cardsPool').appendChild(newCard);
+                existingCard.remove();
+            }
+        }
+
+        const newCard = selectedCard.cloneNode(true);
+        newCard.style.border = '2px solid #cbd5e1';
+        newCard.classList.add('placed');
+        newCard.dataset.slotIndex = slotIndex;
+        delete newCard.dataset.poolIndex;
+        newCard.draggable = true;
+        newCard.addEventListener('dragstart', handleDragStart);
+        newCard.addEventListener('dragend', handleDragEnd);
+        newCard.addEventListener('click', handleCardClick);
+
+        slot.appendChild(newCard);
+        slot.classList.add('filled');
+        
+        if (wasFromPool) {
+            selectedCard.remove();
+        }
+        
+        placedSteps[slotIndex] = newCard.dataset.step;
+        selectedCard = null;
+
+        checkIfComplete();
+    }
+}
+
+        function checkIfComplete() {
+            const allFilled = placedSteps.every(step => step !== null);
+            document.getElementById('btnCheck').disabled = !allFilled;
+        }
+
+        function checkSequence() {
+            let correct = true;
+            const slots = document.querySelectorAll('.timeline-slot');
+
+            placedSteps.forEach((step, index) => {
+                if (step !== correctSequence[index]) {
+                    correct = false;
+                    slots[index].style.borderColor = '#ef4444';
+                    setTimeout(() => {
+                        slots[index].style.borderColor = '#e2e8f0';
+                    }, 1000);
+                } else {
+                    slots[index].style.borderColor = '#10b981';
+                }
+            });
+
+            const feedback = document.getElementById('feedback');
+            feedback.classList.add('show');
+
+            if (correct) {
+                feedback.classList.add('correct');
+                feedback.textContent = '🎉 Perfetto! Hai riordinato correttamente tutti i passaggi della procedura Lock-Out/Tag-Out!';
+                
+                setTimeout(() => {
+                    showResults();
+                }, 2000);
+            } else {
+                feedback.classList.add('incorrect');
+                feedback.textContent = '❌ Alcune fasi non sono nell\'ordine corretto. Riprova!';
+                
+                setTimeout(() => {
+                    feedback.classList.remove('show', 'incorrect');
+                }, 3000);
+            }
+        }
+
+        function resetGame() {
+            placedSteps = Array(6).fill(null);
+            selectedCard = null;
+            
+            document.querySelectorAll('.timeline-slot').forEach(slot => {
+                slot.classList.remove('filled');
+                const card = slot.querySelector('.step-card');
+                if (card) card.remove();
+                slot.style.borderColor = '#e2e8f0';
+            });
+            
+            document.getElementById('btnCheck').disabled = true;
+            
+            const feedback = document.getElementById('feedback');
+            feedback.classList.remove('show', 'correct', 'incorrect');
+            
+            initGame();
+        }
+
+        function showResults() {
+            document.getElementById('content').style.display = 'none';
+            document.querySelector('.progress-section').style.display = 'none';
+            
+            const results = document.getElementById('results');
+            results.classList.add('show');
+
+            document.getElementById('resultsMessage').textContent = '🌟 Eccellente! Conosci perfettamente la sequenza corretta della procedura Lock-Out/Tag-Out per la manutenzione in sicurezza!';
+        }
+
+        function restartGame() {
+            document.getElementById('results').classList.remove('show');
+            document.getElementById('content').style.display = 'flex';
+            document.querySelector('.progress-section').style.display = 'block';
+            resetGame();
+        }
+
+        function backToCourse() {
+            window.close();
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
